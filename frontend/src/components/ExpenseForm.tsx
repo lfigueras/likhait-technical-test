@@ -2,17 +2,24 @@
  * Form component for adding/editing expenses
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { ExpenseFormData } from "../types";
 import { EXPENSE_CATEGORIES } from "../constants/categories";
 import { TextField, SelectBox, Button } from "../vibes";
 import { useExpenseForm } from "../hooks/useExpenseForm";
+
+interface CategoryOption {
+  id?: number;
+  name: string;
+}
 
 interface ExpenseFormProps {
   initialData?: Partial<ExpenseFormData>;
   onSubmit: (data: ExpenseFormData) => Promise<void>;
   onCancel?: () => void;
   submitLabel?: string;
+  categories?: CategoryOption[];
+  onAddCategory?: (name: string) => Promise<CategoryOption>;
 }
 
 export function ExpenseForm({
@@ -20,6 +27,8 @@ export function ExpenseForm({
   onSubmit,
   onCancel,
   submitLabel = "Add Expense",
+  categories,
+  onAddCategory,
 }: ExpenseFormProps) {
   const { formData, errors, isSubmitting, handleChange, handleSubmit } =
     useExpenseForm({
@@ -39,10 +48,26 @@ export function ExpenseForm({
     marginTop: "0.5rem",
   };
 
-  const categoryOptions = EXPENSE_CATEGORIES.map((category) => ({
-    value: category,
-    label: category,
-  }));
+  const [newCategoryName, setNewCategoryName] = useState("");
+
+  const categoryOptions: { value: string; label: string }[] =
+    categories && categories.length > 0
+      ? categories.map((c) => ({ value: c.name, label: c.name }))
+      : EXPENSE_CATEGORIES.map((category) => ({
+          value: category,
+          label: category,
+        }));
+
+  const handleAddCategoryClick = async () => {
+    if (!newCategoryName.trim() || !onAddCategory) return;
+    try {
+      const added = await onAddCategory(newCategoryName.trim());
+      handleChange("category", added.name);
+      setNewCategoryName("");
+    } catch (error) {
+      console.error("Error adding category:", error);
+    }
+  };
 
   return (
     <form onSubmit={handleSubmit} style={formStyle}>
@@ -78,6 +103,26 @@ export function ExpenseForm({
         fullWidth
         required
       />
+
+      {onAddCategory && (
+        <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}>
+          <TextField
+            label="New Category"
+            type="text"
+            value={newCategoryName}
+            onChange={(e) => setNewCategoryName(e.target.value)}
+            fullWidth
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleAddCategoryClick}
+            disabled={!newCategoryName.trim()}
+          >
+            Add
+          </Button>
+        </div>
+      )}
 
       <TextField
         label="Date"
