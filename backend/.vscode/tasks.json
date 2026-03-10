@@ -1,0 +1,11 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "task2-backend-spec",
+			"type": "shell",
+			"command": "bundle exec rspec spec/requests/api/categories_spec.rb",
+			"group": "test"
+		}
+	]
+}
