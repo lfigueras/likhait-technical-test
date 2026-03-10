@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { getExpenses, createExpense } from "../services/api";
-import { Expense, ExpenseFormData } from "../types";
+import { getExpenses, createExpense, fetchCategories, createCategory } from "../services/api";
+import { Expense, ExpenseFormData, Category } from "../types";
 import YearNavigation from "../components/YearNavigation";
 import { MonthNavigation } from "../components/MonthNavigation";
 import CategoryBreakdown from "../components/CategoryBreakdown";
@@ -13,6 +13,8 @@ const HistoryPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const [categoriesList, setCategoriesList] = useState<Category[]>([]);
 
   // Get year and month from URL params, default to current date if not provided
   const getInitialYearMonth = () => {
@@ -43,6 +45,19 @@ const HistoryPage: React.FC = () => {
   // Initialize URL params if not present
   useEffect(() => {
     updateURL(selectedYear, selectedMonth);
+  }, []);
+
+  // fetch categories once when the page loads
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const cats = await fetchCategories();
+        setCategoriesList(cats);
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+      }
+    };
+    load();
   }, []);
 
   useEffect(() => {
@@ -80,6 +95,12 @@ const HistoryPage: React.FC = () => {
       console.error("Error creating expense:", error);
       throw error;
     }
+  };
+
+  const handleAddCategory = async (name: string): Promise<Category> => {
+    const newCat = await createCategory(name);
+    setCategoriesList((prev) => [...prev, newCat]);
+    return newCat;
   };
 
   // Calculate category breakdown
@@ -187,6 +208,8 @@ const HistoryPage: React.FC = () => {
         <ExpenseForm
           onSubmit={handleAddExpense}
           onCancel={() => setIsModalOpen(false)}
+          categories={categoriesList}
+          onAddCategory={handleAddCategory}
         />
       </Modal>
     </div>
